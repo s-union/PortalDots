@@ -32,6 +32,7 @@ on:
     branches:
       - 5.x
       - 6.x
+      - 2027-shinkan
   pull_request:
     types: [opened, reopened, synchronize]
 
