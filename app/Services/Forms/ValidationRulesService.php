@@ -58,6 +58,8 @@ class ValidationRulesService
                 $rule[] = 'string';
             } elseif ($question->type === 'checkbox') {
                 $rule[] = 'array';
+            } elseif (in_array($question->type, ['radio', 'select'], true)) {
+                $rule[] = 'string';
             } elseif ($question->type === 'number') {
                 $rule[] = 'integer';
             } elseif ($question->type === 'upload') {
@@ -98,7 +100,11 @@ class ValidationRulesService
             $rules['answers.' . $question->id] = $rule;
 
             // 用意された選択肢の中から選択されているか
-            if (in_array($question->type, ['radio', 'select', 'checkbox'], true)) {
+            //
+            // radio・select の回答は配列ではなく1つの値なので、`.*` ではなく値そのものを検証する
+            if (in_array($question->type, ['radio', 'select'], true)) {
+                $rules['answers.' . $question->id][] = Rule::in($question->options_array);
+            } elseif ($question->type === 'checkbox') {
                 $rules['answers.' . $question->id . '.*'] = Rule::in($question->options_array);
             }
         }
