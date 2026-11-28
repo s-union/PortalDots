@@ -1,0 +1,5 @@
+# インストール時にスクリプトを実行してよいパッケージ（pnpm 11 では明示が必要）
+# どちらも開発中のファイル監視用で、ビルドには使わないので実行しない
+allowBuilds:
+  '@parcel/watcher': false
+  fsevents: false

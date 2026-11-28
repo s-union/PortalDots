@@ -52,23 +52,17 @@ jobs:
 
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - name: Use Node.js (Yarnをインストールするため)
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+    - name: Use Node.js
       uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
       with:
         node-version: '22'
-    - name: Install Yarn
-      run: npm install -g yarn@1.22.22
-    # https://github.com/actions/setup-node/issues/182#issuecomment-966885975
-    - name: Use Node.js (Yarnパッケージのキャッシュを有効化するため)
-      uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
-      with:
-        node-version: '22'
-        cache: yarn
+        cache: pnpm
       if: ${{ !env.ACT }}
     - name: Install Dependencies
-      run: yarn install --frozen-lockfile
-    - run: yarn build
-    - run: yarn eslint-check
+      run: pnpm install --frozen-lockfile
+    - run: pnpm run build
+    - run: pnpm run eslint-check
 
 
   backend-tests:
@@ -76,12 +70,18 @@ jobs:
     runs-on: ubuntu-latest
 
     strategy:
+      fail-fast: false
       matrix:
         php-version: ['8.3', '8.4', '8.5']
+        mysql-version: ['8.4']
+        include:
+          # さくらのレンタルサーバ（スタンダード）と同じ組み合わせ
+          - php-version: '8.3'
+            mysql-version: '8.0'
 
     services:
       mysql:
-        image: mysql:8.4
+        image: mysql:${{ matrix.mysql-version }}
         ports:
           - "3306:3306"
         env:
@@ -103,20 +103,14 @@ jobs:
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - name: Use Node.js (Yarnをインストールするため)
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+    - name: Use Node.js
       uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
       with:
         node-version: '22'
-    - name: Install Yarn
-      run: npm install -g yarn@1.22.22
-    # https://github.com/actions/setup-node/issues/182#issuecomment-966885975
-    - name: Use Node.js (Yarnパッケージのキャッシュを有効化するため)
-      uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
-      with:
-        node-version: '22'
-        cache: yarn
-    - run: yarn install --frozen-lockfile
-    - run: yarn build
+        cache: pnpm
+    - run: pnpm install --frozen-lockfile
+    - run: pnpm run build
     - name: Get composer cache directory
       id: composer-cache
       run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
@@ -139,6 +133,8 @@ jobs:
     - name: PHPUnitでテスト実行
       run: vendor/bin/phpunit --coverage-clover=coverage.xml
     - name: Browser updater standalone and HTTP boundary tests
+      # ブラウザ更新機能は MySQL 8.4 以上が前提のため、8.0 では実行しない
+      if: ${{ matrix.mysql-version != '8.0' }}
       env:
         UPDATER_MYSQL_DSN: mysql:host=127.0.0.1;port=3306;dbname=ci_database
         UPDATER_MYSQL_USER: dbuser

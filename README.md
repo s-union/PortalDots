@@ -144,7 +144,7 @@ PortalDots では、新規機能・既存機能改良の提案、バグの報告
 
 Git、PHP(8.3 以上)、Node.js(`^20.19.0 || ^22.13.0 || >=24.0.0`)、Yarn(1.x)、Docker がセットアップ済みである必要があります。開発環境の Docker では PHP 8.3 と MySQL 8.4 が起動します。
 
-以前の MySQL 8.0 の開発環境のデータが残っている場合は、事前にデータベースを書き出してください。MySQL 8.4 のコンテナが起動しない場合は、Docker の `sail-mysql` ボリュームを削除して作り直し、`yarn migrate` を実行してください。
+以前の MySQL 8.0 の開発環境のデータが残っている場合は、事前にデータベースを書き出してください。MySQL 8.4 のコンテナが起動しない場合は、Docker の `sail-mysql` ボリュームを削除して作り直し、`pnpm run migrate` を実行してください。
 
 セットアップが完了した後、以下のコマンドを順番に実行してください。
 
@@ -154,40 +154,40 @@ $ cd PortalDots/
 
 # 必要な Node.js パッケージをインストール
 # ※ エラーが表示される場合は、後述の *1 を参照してください
-$ yarn install
+$ pnpm install
 
 # 開発環境を起動する
-$ yarn docker
+$ pnpm run docker
 
 # Docker コンテナ内で必要な PHP パッケージをインストールし、設定ファイルを作成
-$ yarn docker-shell
+$ pnpm run docker-shell
 $ composer install
 $ cp .env.example .env
 $ php artisan key:generate
 $ exit
 
 # マイグレーション(データベースのセットアップ)
-$ yarn migrate
+$ pnpm run migrate
 
 # フロントエンド開発サーバーの起動
-$ yarn dev
+$ pnpm run dev
 # → ブラウザで http://localhost にアクセスすると、PortalDots の開発環境が起動する
 # → フロントエンド開発サーバーを終了するには Ctrl + C を押す
 
 # 開発環境を停止する
-$ yarn docker-stop
+$ pnpm run docker-stop
 ```
 
-#### \*1 : `yarn install` 実行時にエラーが表示される場合
+#### \*1 : `pnpm install` 実行時にエラーが表示される場合
 
 インストールされている Node.js のバージョンが古い場合、エラーが表示されることがあります。
 
-Node.js を最新バージョンにアップグレードした上で、再度 `yarn install` を実行してください。
+Node.js を最新バージョンにアップグレードした上で、再度 `pnpm install` を実行してください。
 
 ### 開発環境の各種 URL
 
 -   開発環境 : http://localhost
-    -   初回アクセス時、データベースエラーが表示されることがありますが、数回再読み込みすることでエラーは解消するようです。もし解消しない場合、 `yarn docker-stop` コマンドを実行してから `yarn docker` コマンドを実行し、開発環境を再起動してください。
+    -   初回アクセス時、データベースエラーが表示されることがありますが、数回再読み込みすることでエラーは解消するようです。もし解消しない場合、 `pnpm run docker-stop` コマンドを実行してから `pnpm run docker` コマンドを実行し、開発環境を再起動してください。
 -   開発環境から送信されるメールの確認(Mailpit) : http://localhost:8025
 -   phpMyAdmin : http://localhost:8080
     -   開発環境の DB に作成されるデータベース名は `db_portal_dev`
