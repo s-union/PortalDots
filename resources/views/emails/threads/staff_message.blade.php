@@ -2,7 +2,7 @@
 # お問い合わせに返信がありました
 
 @isset($thread->circle)
-{{ $thread->circle->name }} 様
+{{ $thread->circle->group_name }} 様
 @else
 {{ $thread->user->name }} 様
 @endisset
