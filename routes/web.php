@@ -20,6 +20,9 @@ Route::get('/', 'HomeAction')->middleware(['circleSelected', 'checkGuestAccess']
 // 推奨動作環境
 Route::view('/support', 'support')->name('support');
 
+// プライバシーポリシー
+Route::view('/privacy_policy', 'privacy_policy')->name('privacy_policy');
+
 // お知らせ
 Route::prefix('/pages')
     ->name('pages.')
