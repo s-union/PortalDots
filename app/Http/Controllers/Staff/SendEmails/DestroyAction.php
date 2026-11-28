@@ -10,7 +10,8 @@ class DestroyAction extends Controller
 {
     public function __invoke()
     {
-        Email::query()->delete();
+        // 送信済みの記録は残し、未送信のものだけ取り消す
+        Email::whereNull('sent_at')->delete();
 
         return redirect()
             ->route('staff.send_emails')
