@@ -1,5 +1,9 @@
 <template>
-  <div data-turbolinks="false" class="markdown-editor">
+  <div
+    data-turbolinks="false"
+    class="markdown-editor"
+    :class="{ 'is-preview': isPreview }"
+  >
     <md-editor
       class="markdown-editor"
       v-model="content"
@@ -9,11 +13,16 @@
       :toolbars="toolbars"
       :footers="footers"
       :theme="colorScheme"
+      :readOnly="isReadOnly"
       no-iconfont
       ref="editorRef"
     >
       <template #defToolbars>
-        <NormalToolbar title="プレビュー" @onClick="togglePreview">
+        <NormalToolbar
+          title="プレビュー"
+          @onClick="togglePreview"
+          :class="{ 'md-preview': isPreview }"
+        >
           <template #trigger>
             <svg class="md-editor-icon" aria-hidden="true">
               <use xlink:href="#md-editor-icon-preview"></use>
@@ -28,7 +37,13 @@
         </span>
       </template>
     </md-editor>
-    <input type="hidden" :name="inputName" v-if="inputName" :value="content" />
+    <input
+      type="hidden"
+      :name="inputName"
+      v-if="inputName"
+      :value="content"
+      :disabled="isReadOnly"
+    />
     <MarkdownEditorIcons v-if="shouldRenderIconSvg" />
   </div>
 </template>
@@ -86,12 +101,21 @@ export default {
       type: String,
       default: "",
     },
+    disabled: {
+      type: Boolean,
+      default: false,
+    },
+    readOnly: {
+      type: Boolean,
+      default: false,
+    },
   },
   data() {
     return {
       content: "",
       colorScheme: "light",
       shouldRenderIconSvg: false,
+      isPreview: false,
     };
   },
   computed: {
@@ -117,6 +141,9 @@ export default {
     },
     footers() {
       return ["markdownTotal", "=", 0];
+    },
+    isReadOnly() {
+      return this.disabled || this.readOnly;
     },
   },
   mounted() {
@@ -148,6 +175,11 @@ export default {
       }
     },
     togglePreview() {
+      // 未入力（null）のままプレビューすると md-editor がエラーになるため空文字にする
+      if (this.content === null) {
+        this.content = "";
+      }
+      this.isPreview = !this.isPreview;
       this.$refs.editorRef.togglePreview();
     },
   },
@@ -172,5 +204,31 @@ export default {
   align-items: center;
   font-size: 13px;
   flex-shrink: 0;
+}
+.md-preview {
+  color: $color-focus-primary;
+  font-weight: bold;
+}
+
+// スマホでは、ツールバーを折り返し、プレビュー中は入力欄を隠してプレビューだけを表示する。
+// md-editor-v3 v7 には v4 の has-preview クラスがないため、isPreview の状態で判定する。
+// 入力欄側の幅は md-editor が inline style で指定するため !important で上書きする。
+@media screen and (max-width: 720px) {
+  .markdown-editor {
+    .md-editor-toolbar > * {
+      flex-wrap: wrap;
+      row-gap: 8px;
+    }
+
+    &.is-preview .md-editor-content-wrapper {
+      > .md-editor-custom-scrollbar:first-child {
+        width: 0 !important;
+      }
+
+      .md-editor-resize-operate {
+        display: none !important;
+      }
+    }
+  }
 }
 </style>

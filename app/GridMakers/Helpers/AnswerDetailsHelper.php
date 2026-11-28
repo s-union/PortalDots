@@ -46,6 +46,7 @@ class AnswerDetailsHelper
                         return "MAX(CAST(CASE WHEN question_id = {$idInt} THEN answer ELSE NULL END AS DECIMAL(10, 0))) AS '{$columnAlias}'";
                     case 'text':
                     case 'textarea':
+                    case 'markdown':
                     case 'radio':
                     case 'select':
                     case 'upload':
@@ -110,6 +111,7 @@ class AnswerDetailsHelper
                     break;
                 case 'text':
                 case 'textarea':
+                case 'markdown':
                 case 'radio':
                 case 'checkbox':
                 case 'select':
