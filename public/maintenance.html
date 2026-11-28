@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>メンテナンス中 | ウェブポータル</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f3f4fa;
+      --surface: #fff;
+      --text: #22292f;
+      --muted: #6c757d;
+      --primary: #0085c7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Meiryo, sans-serif;
+      line-height: 1.8;
+    }
+    header {
+      padding: 18px 24px;
+      background: var(--surface);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    main {
+      max-width: 720px;
+      margin: 64px auto;
+      padding: 0 20px;
+    }
+    article {
+      padding: 32px;
+      border-top: 4px solid var(--primary);
+      background: var(--surface);
+    }
+    h1 { margin: 0 0 20px; font-size: 26px; }
+    p { margin: 0 0 16px; }
+    p:last-child { margin-bottom: 0; }
+    a { color: var(--primary); overflow-wrap: anywhere; }
+    footer { color: var(--muted); text-align: center; font-size: 12px; padding: 0 20px 32px; }
+    @media (max-width: 600px) {
+      main { margin: 40px auto; }
+      article { padding: 24px 20px; }
+      h1 { font-size: 22px; }
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000;
+        --surface: #1e1e1e;
+        --text: #d7d7d7;
+        --muted: #969696;
+        --primary: #41b0ed;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>ウェブポータル</header>
+  <main>
+    <article>
+      <h1>緊急メンテナンス中</h1>
+      <!-- 使うときは、理由・復旧の目処・連絡先をその時の状況に合わせて書き換える -->
+      <p>現在、緊急メンテナンスを実施しております。</p>
+      <p>復旧まで今しばらくお待ちください。</p>
+      <p>ご不便をおかけいたしますが、ご理解のほどよろしくお願いいたします。</p>
+    </article>
+  </main>
+  <footer>ウェブポータル</footer>
+</body>
+</html>
