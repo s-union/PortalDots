@@ -4,6 +4,7 @@ namespace App\Eloquents;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 use App\Eloquents\Concerns\HasAudienceTrait;
 use App\Eloquents\Concerns\IsNewTrait;
 use Spatie\Activitylog\LogOptions;
@@ -63,6 +64,23 @@ class Document extends Model
         static::addGlobalScope('updated_at', function (Builder $builder) {
             $builder->orderBy('updated_at', 'desc');
         });
+
+        // 公開範囲・公開状態・ファイルが変わったときに古いキャッシュを使わないよう、保存・削除時に消す
+        static::saved(function (Document $document) {
+            Cache::forget(self::publicCacheKey($document->id));
+        });
+
+        static::deleted(function (Document $document) {
+            Cache::forget(self::publicCacheKey($document->id));
+        });
+    }
+
+    /**
+     * 閲覧者向けの資料ダウンロードで使うキャッシュのキー
+     */
+    public static function publicCacheKey(int $documentId): string
+    {
+        return 'document.public.' . $documentId;
     }
 
     public function pages()

@@ -2,14 +2,23 @@
 
 namespace App\Http\Controllers\Documents;
 
-use Storage;
-use Illuminate\Support\Facades\Auth;
-use App\Http\Controllers\Controller;
+use App\Contracts\AudiencePolicy;
 use App\Eloquents\Document;
+use App\Http\Controllers\Controller;
 use App\Services\Circles\SelectorService;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class ShowAction extends Controller
 {
+    // documents.id（MySQL の INT UNSIGNED）がとりうる最大値
+    private const MAX_DOCUMENT_ID = 4294967295;
+
+    // 閲覧者によって見える・見えないが変わらないため、キャッシュしてよい公開範囲
+    private const CACHEABLE_AUDIENCES = [AudiencePolicy::EVERYONE, AudiencePolicy::SIGNED_IN];
+
     /**
      * @var SelectorService
      */
@@ -20,17 +29,84 @@ class ShowAction extends Controller
         $this->selectorService = $selectorService;
     }
 
-    public function __invoke(Document $document)
+    public function __invoke(string $document)
     {
-        $isVisible = Document::whereKey($document->id)
-            ->visibleTo(Auth::user(), $this->selectorService->getCircle())
-            ->exists();
-
-        if (!$isVisible) {
+        $documentId = $this->parseDocumentId($document);
+        if ($documentId === null) {
             abort(404);
-            return;
         }
 
-        return response()->file(Storage::path($document->path));
+        // 説明会などで多くの人が同時に開く資料のために、全員・ログインユーザー全員に公開している資料は
+        // パスと公開範囲をキャッシュし、DB を引かずに返す。キャッシュは資料の保存・削除時に消える
+        $cached = Cache::get(Document::publicCacheKey($documentId));
+        if (!empty($cached)) {
+            if ($cached['audience'] === AudiencePolicy::SIGNED_IN && !Auth::check()) {
+                abort(404);
+            }
+            $path = $cached['path'];
+        } else {
+            $path = $this->findVisiblePath($documentId);
+        }
+
+        if (empty($path) || !Storage::exists($path)) {
+            abort(404);
+        }
+
+        // ファイルの送信中は DB を使わないので、送信前に接続を返す（同時接続数の上限対策）。
+        // トランザクション中（テストなど）に切ると内容が失われるため、その場合は切らない
+        if (DB::transactionLevel() === 0) {
+            DB::disconnect();
+        }
+
+        return response()->file(Storage::path($path));
+    }
+
+    /**
+     * 閲覧できる資料のパスを DB から取得する。キャッシュしてよい資料はキャッシュする
+     */
+    private function findVisiblePath(int $documentId): ?string
+    {
+        $document = Document::query()
+            ->whereKey($documentId)
+            ->visibleTo(Auth::user(), $this->selectorService->getCircle())
+            ->first(['id', 'path', 'audience']);
+
+        if (empty($document)) {
+            return null;
+        }
+
+        if (in_array($document->audience, self::CACHEABLE_AUDIENCES, true)) {
+            Cache::forever(Document::publicCacheKey($document->id), [
+                'path' => $document->path,
+                'audience' => $document->audience,
+            ]);
+        }
+
+        return $document->path;
+    }
+
+    /**
+     * URL の資料 ID を検証して整数にする。数字以外や、ありえないほど大きい ID は null
+     */
+    private function parseDocumentId(string $document): ?int
+    {
+        if (!ctype_digit($document)) {
+            return null;
+        }
+
+        $normalized = ltrim($document, '0');
+        if ($normalized === '') {
+            return null;
+        }
+
+        $max = (string) self::MAX_DOCUMENT_ID;
+        if (
+            strlen($normalized) > strlen($max) ||
+            (strlen($normalized) === strlen($max) && strcmp($normalized, $max) > 0)
+        ) {
+            return null;
+        }
+
+        return (int) $normalized;
     }
 }

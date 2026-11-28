@@ -10,6 +10,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use App\Services\Circles\SelectorService;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 use App\Eloquents\Document;
 use App\Eloquents\User;
@@ -179,6 +180,75 @@ class ShowActionTest extends TestCase
 
         $this->actingAsViewer('unrelated_circle')
             ->get(route('documents.show', ['document' => $this->document]))
+            ->assertStatus(404);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function 全員に公開している資料はキャッシュされ_保存するとキャッシュが消える()
+    {
+        $key = Document::publicCacheKey($this->document->id);
+
+        $this->get(route('documents.show', ['document' => $this->document]))->assertOk();
+        $this->assertTrue(Cache::has($key));
+
+        $this->document->save();
+        $this->assertFalse(Cache::has($key));
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function 公開先を選んだ資料はキャッシュされない()
+    {
+        $this->document->audience = 'selected';
+        $this->document->save();
+        $this->document->viewableCircles()->attach($this->circleSelected->id);
+
+        $this->actingAsViewer('selected_circle')
+            ->get(route('documents.show', ['document' => $this->document]))
+            ->assertOk();
+
+        $this->assertFalse(Cache::has(Document::publicCacheKey($this->document->id)));
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function ログインユーザー向けの資料はキャッシュ済みでもゲストはダウンロードできない()
+    {
+        $this->document->audience = 'signed_in';
+        $this->document->save();
+
+        $this->actingAs($this->user)
+            ->get(route('documents.show', ['document' => $this->document]))
+            ->assertOk();
+        $this->assertTrue(Cache::has(Document::publicCacheKey($this->document->id)));
+
+        $this->app["auth"]->forgetGuards();
+
+        $this->get(route('documents.show', ['document' => $this->document]))
+            ->assertStatus(404);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    #[\PHPUnit\Framework\Attributes\DataProvider('不正な資料ID_provider')]
+    public function 不正な資料IDは404になる(string $id)
+    {
+        $this->get('/documents/' . $id)->assertStatus(404);
+    }
+
+    public static function 不正な資料ID_provider()
+    {
+        return [
+            '数字以外' => ['abc'],
+            '0' => ['0'],
+            'INT UNSIGNED の上限を超える' => ['4294967296'],
+            '桁が多すぎる' => ['99999999999999999999'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function ファイルが無い場合は404になる()
+    {
+        Storage::delete($this->document->path);
+
+        $this->get(route('documents.show', ['document' => $this->document]))
             ->assertStatus(404);
     }
 }
