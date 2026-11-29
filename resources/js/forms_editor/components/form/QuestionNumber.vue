@@ -22,7 +22,7 @@
             type="number"
             class="form-control"
             tabindex="-1"
-            placeholder="整数入力（最低数・最大数が未設定）"
+            placeholder="整数入力（最低数・最大数を設定し、選択肢が100個以下になるとプルダウンになります）"
           />
         </template>
       </div>
@@ -41,6 +41,7 @@
 import FormItem from "./FormItem.vue";
 import EditPanel from "./EditPanel.vue";
 import { GET_QUESTION_BY_ID } from "../../store/editor";
+import { numberOptions } from "../../../v2/utils/numberOptions";
 
 export default {
   props: {
@@ -69,16 +70,7 @@ export default {
       return this.question.is_required;
     },
     numberOptions() {
-      const min = this.question.number_min;
-      const max = this.question.number_max;
-      if (min == null || max == null || min > max) {
-        return [];
-      }
-      const options = [];
-      for (let i = min; i <= max; i++) {
-        options.push(i);
-      }
-      return options;
+      return numberOptions(this.question.number_min, this.question.number_max);
     },
   },
 };

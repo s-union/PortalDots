@@ -5,6 +5,7 @@ namespace App\Eloquents;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use App\Eloquents\Concerns\HasAudienceTrait;
 use App\Eloquents\Concerns\IsNewTrait;
 use Spatie\Activitylog\LogOptions;
@@ -67,11 +68,27 @@ class Document extends Model
 
         // 公開範囲・公開状態・ファイルが変わったときに古いキャッシュを使わないよう、保存・削除時に消す
         static::saved(function (Document $document) {
-            Cache::forget(self::publicCacheKey($document->id));
+            self::forgetPublicCache($document->id);
         });
 
         static::deleted(function (Document $document) {
-            Cache::forget(self::publicCacheKey($document->id));
+            self::forgetPublicCache($document->id);
+        });
+    }
+
+    /**
+     * 閲覧者向けの資料ダウンロードのキャッシュを消す
+     *
+     * 保存はトランザクションの中で行われるため、コミット前に別のリクエストが
+     * 変更前の内容を読んでキャッシュし直すことがある。そのため、コミット後にも消す
+     */
+    private static function forgetPublicCache(int $documentId): void
+    {
+        $key = self::publicCacheKey($documentId);
+        Cache::forget($key);
+        // トランザクション外ではすぐに実行される
+        DB::afterCommit(function () use ($key) {
+            Cache::forget($key);
         });
     }
 

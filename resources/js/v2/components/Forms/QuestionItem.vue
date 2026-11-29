@@ -49,6 +49,7 @@ import QuestionSelect from "./QuestionSelect.vue";
 import QuestionRadio from "./QuestionRadio.vue";
 import QuestionCheckbox from "./QuestionCheckbox.vue";
 import QuestionTable from "./QuestionTable.vue";
+import { numberOptions } from "../../utils/numberOptions";
 
 export default {
   components: {
@@ -178,7 +179,11 @@ export default {
             if (this.numberMax !== null) {
               text += `${this.numberMax}以下`;
             }
-            text += "の値を選択してください";
+            // プルダウンになるのは範囲が狭いときだけ（QuestionNumber.vue と同じ条件）
+            text +=
+              numberOptions(this.numberMin, this.numberMax).length > 0
+                ? "の値を選択してください"
+                : "の値を入力してください";
           }
           break;
         }

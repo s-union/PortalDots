@@ -7,7 +7,8 @@
     :disabled="disabled"
     :value="value || ''"
   >
-    <option value="" disabled hidden>選択してください</option>
+    <!-- 任意回答の設問では、選択を取り消せるよう空の選択肢を選べるようにする -->
+    <option value="" :disabled="required" :hidden="required">選択してください</option>
     <option
       v-for="(option, index) in options"
       :key="`${option}_${index}`"

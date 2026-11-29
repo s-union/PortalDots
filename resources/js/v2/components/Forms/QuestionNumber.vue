@@ -8,7 +8,8 @@
     :disabled="disabled"
     :value="value || ''"
   >
-    <option value="" disabled hidden>選択してください</option>
+    <!-- 任意回答の設問では、選択を取り消せるよう空の選択肢を選べるようにする -->
+    <option value="" :disabled="required" :hidden="required">選択してください</option>
     <option
       v-for="n in numberOptions"
       :key="n"
@@ -33,6 +34,8 @@
 </template>
 
 <script>
+import { numberOptions } from "../../utils/numberOptions";
+
 export default {
   props: {
     inputId: {
@@ -70,14 +73,7 @@ export default {
   },
   computed: {
     numberOptions() {
-      if (this.numberMin == null || this.numberMax == null || this.numberMin > this.numberMax) {
-        return [];
-      }
-      const options = [];
-      for (let i = this.numberMin; i <= this.numberMax; i++) {
-        options.push(i);
-      }
-      return options;
+      return numberOptions(this.numberMin, this.numberMax);
     },
   },
 };

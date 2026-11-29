@@ -2,7 +2,7 @@
   <div class="question-markdown">
     <markdown-editor
       :inputName="inputName"
-      :defaultValue="value"
+      :defaultValue="value || ''"
       :id="inputId"
       :disabled="disabled"
       :read-only="readOnly || disabled"

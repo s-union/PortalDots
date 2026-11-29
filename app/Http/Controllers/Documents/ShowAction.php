@@ -19,6 +19,9 @@ class ShowAction extends Controller
     // 閲覧者によって見える・見えないが変わらないため、キャッシュしてよい公開範囲
     private const CACHEABLE_AUDIENCES = [AudiencePolicy::EVERYONE, AudiencePolicy::SIGNED_IN];
 
+    // キャッシュの有効期限（秒）
+    private const CACHE_TTL_SECONDS = 600;
+
     /**
      * @var SelectorService
      */
@@ -76,10 +79,11 @@ class ShowAction extends Controller
         }
 
         if (in_array($document->audience, self::CACHEABLE_AUDIENCES, true)) {
-            Cache::forever(Document::publicCacheKey($document->id), [
+            // 保存・削除時に消えるが、SQL での直接変更などで消し漏れても残り続けないよう期限を付ける
+            Cache::put(Document::publicCacheKey($document->id), [
                 'path' => $document->path,
                 'audience' => $document->audience,
-            ]);
+            ], self::CACHE_TTL_SECONDS);
         }
 
         return $document->path;
