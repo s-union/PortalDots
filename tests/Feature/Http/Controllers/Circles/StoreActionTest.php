@@ -65,7 +65,9 @@ class StoreActionTest extends BaseTestCase
 
         $this->assertSame(2, $circle->users()->count());
         $this->assertTrue($circle->users()->where('users.id', $member->id)->wherePivot('is_leader', false)->exists());
-        $this->assertTrue($circle->users()->where('users.id', $this->user->id)->wherePivot('is_leader', true)->exists());
+        $this->assertTrue(
+            $circle->users()->where('users.id', $this->user->id)->wherePivot('is_leader', true)->exists()
+        );
 
         $response->assertRedirect(route('circles.confirm', ['circle' => $circle]));
     }
