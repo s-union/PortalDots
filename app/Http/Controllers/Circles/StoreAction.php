@@ -37,16 +37,20 @@ class StoreAction extends Controller
 
         $this->authorize('circle.create', $participationType);
 
+        // 団体名・メンバーの引き継ぎ元。CreateAction と同じく、企画責任者として最初に登録した企画
+        $prev_circle = Auth::user()->firstLeadingCircle();
+
         try {
-            $result = DB::transaction(function () use ($request, $participationType) {
+            $result = DB::transaction(function () use ($request, $participationType, $prev_circle) {
                 $circle = $this->circlesService->create(
                     participationType: $participationType,
                     leader: Auth::user(),
                     name: $request->name,
                     name_yomi: $request->name_yomi,
-                    group_name: $request->group_name,
-                    group_name_yomi: $request->group_name_yomi,
-                    can_change_group_name: Auth::user()->circles->count() == 0
+                    // 団体名の入力欄は readonly なだけなので、送信された値ではなく引き継ぎ元の団体名を使う
+                    group_name: $prev_circle->group_name ?? $request->group_name,
+                    group_name_yomi: $prev_circle->group_name_yomi ?? $request->group_name_yomi,
+                    can_change_group_name: empty($prev_circle)
                 );
 
                 $this->answersService->createAnswer(
@@ -56,10 +60,7 @@ class StoreAction extends Controller
                 );
 
                 // 2つ目以降の企画は、最初の企画のメンバーを引き継ぎ、メンバー招待を飛ばして確認画面へ進む
-                if (Auth::user()->circles()->count() > 1) {
-                    $prev_circle = Auth::user()
-                        ->circles()
-                        ->first();
+                if (!empty($prev_circle)) {
                     foreach ($prev_circle->users as $user) {
                         if (!$user->pivot->is_leader) {
                             $circle->users()->save($user, ['is_leader' => false]);

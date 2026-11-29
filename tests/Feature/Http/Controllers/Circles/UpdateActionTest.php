@@ -159,4 +159,35 @@ class UpdateActionTest extends BaseTestCase
 
         $response->assertStatus(403);
     }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function 団体名を変更できない企画では送信された団体名を使わない()
+    {
+        $this->circle->can_change_group_name = false;
+        $this->circle->save();
+
+        $response = $this
+            ->actingAs($this->user)
+            ->patch(
+                route('circles.update', [
+                    'circle' => $this->circle,
+                ]),
+                [
+                    'participation_type' => $this->participationType->id,
+                    'name' => '新しい名前の企画',
+                    'name_yomi' => 'あたらしいなまえのきかく',
+                    'group_name' => '勝手に変えた団体の名前',
+                    'group_name_yomi' => 'かってにかえただんたいのなまえ',
+                ]
+            );
+
+        $this->assertDatabaseHas('circles', [
+            'id' => $this->circle->id,
+            'name' => '新しい名前の企画',
+            'group_name' => $this->circle->group_name,
+            'group_name_yomi' => $this->circle->group_name_yomi,
+        ]);
+
+        $response->assertRedirect(route('circles.confirm', ['circle' => $this->circle]));
+    }
 }

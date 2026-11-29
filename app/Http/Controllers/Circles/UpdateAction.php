@@ -41,12 +41,15 @@ class UpdateAction extends Controller
 
         try {
             DB::transaction(function () use ($request, $circle) {
+                // 団体名を変更できない企画（2つ目以降の企画）は、送信された団体名を使わない
                 $this->circlesService->update(
                     circle: $circle,
                     name: $request->name,
                     name_yomi: $request->name_yomi,
-                    group_name: $request->group_name,
-                    group_name_yomi: $request->group_name_yomi
+                    group_name: $circle->can_change_group_name ? $request->group_name : $circle->group_name,
+                    group_name_yomi: $circle->can_change_group_name
+                        ? $request->group_name_yomi
+                        : $circle->group_name_yomi
                 );
 
                 $participationFormAnswer = $circle->getParticipationFormAnswer();

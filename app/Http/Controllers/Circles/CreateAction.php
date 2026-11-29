@@ -20,9 +20,9 @@ class CreateAction extends Controller
 
         $this->authorize('circle.create', $participationType);
 
-        if (Auth::user()->circles->count() > 0) {
-            /** @var Circle $circle */
-            $circle = Auth::user()->circles->first();
+        /** @var Circle|null $circle */
+        $circle = Auth::user()->firstLeadingCircle();
+        if (!empty($circle)) {
             return view('circles.form')
                 ->with('participation_type', $participationType)
                 ->with('form', $participationType->form)

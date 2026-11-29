@@ -182,6 +182,22 @@ class User extends Authenticatable
     }
 
     /**
+     * 企画責任者として最初に登録した企画
+     *
+     * 2つ目以降の企画は、この企画の団体名とメンバーを引き継ぐ。
+     * メンバー(副責任者)として所属しているだけの企画は対象にしない
+     *
+     * @return Circle|null
+     */
+    public function firstLeadingCircle(): ?Circle
+    {
+        return $this->circles()
+            ->wherePivot('is_leader', true)
+            ->orderBy('circles.id')
+            ->first();
+    }
+
+    /**
      * このユーザーが読んだお知らせ
      */
     public function pagesRead()

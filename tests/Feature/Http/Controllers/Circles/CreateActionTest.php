@@ -85,7 +85,7 @@ class CreateActionTest extends BaseTestCase
     public function ２回目以降の提出の際には先に提出した企画の団体名が入力されている()
     {
         $circle = factory(Circle::class)->create();
-        $circle->leader()->attach($this->user->id);
+        $this->user->circles()->attach($circle->id, ['is_leader' => true]);
 
         $response = $this
             ->actingAs($this->user)
@@ -101,7 +101,7 @@ class CreateActionTest extends BaseTestCase
     public function ２回目以降の提出では確認画面に遷移する表示となる()
     {
         $circle = factory(Circle::class)->create();
-        $circle->leader()->attach($this->user->id);
+        $this->user->circles()->attach($circle->id, ['is_leader' => true]);
 
         $response = $this
             ->actingAs($this->user)
@@ -110,5 +110,24 @@ class CreateActionTest extends BaseTestCase
             );
 
         $response->assertSee('確認画面へ');
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function メンバーとして所属しているだけの企画の団体名は引き継がない()
+    {
+        $leader = factory(User::class)->create();
+        $circle = factory(Circle::class)->create();
+        $leader->circles()->attach($circle->id, ['is_leader' => true]);
+        $this->user->circles()->attach($circle->id, ['is_leader' => false]);
+
+        $response = $this
+            ->actingAs($this->user)
+            ->get(
+                route('circles.create', ['participation_type' => $this->participationType])
+            );
+
+        $response->assertOk();
+        $response->assertDontSee($circle->group_name);
+        $response->assertDontSee('確認画面へ');
     }
 }
