@@ -56,11 +56,6 @@ import ThreadComposer from "./components/ThreadComposer.vue";
 import QuestionItem from "./components/Forms/QuestionItem.vue";
 import QuestionHeading from "./components/Forms/QuestionHeading.vue";
 
-// resources/imgの画像を読み込み
-// viteのビルド最適化で切り捨てられるので、空の代入で潜り抜ける
-const assets = import.meta.glob(["../../img/**"],{ query: '?url', import: 'default' });
-Object.keys(assets);
-
 // iOS で CSS の hover を有効にするハック
 document.body.addEventListener("touchstart", () => {}, { passive: true });
 
