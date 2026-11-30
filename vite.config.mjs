@@ -12,12 +12,16 @@ export default defineConfig({
     },
   },
   plugins: [
-    laravel([
-      "resources/sass/bootstrap.scss",
-      "resources/sass/app.scss",
-      "resources/js/v2/app.js",
-      "resources/js/forms_editor/index.js",
-    ]),
+    laravel({
+      input: [
+        "resources/sass/bootstrap.scss",
+        "resources/sass/app.scss",
+        "resources/js/v2/app.js",
+        "resources/js/forms_editor/index.js",
+      ],
+      // Blade の Vite::asset() からのみ参照される画像もビルドに含める
+      assets: ["resources/img/**"],
+    }),
     vue({
       template: {
         transformAssetUrls: {

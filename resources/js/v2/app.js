@@ -56,8 +56,6 @@ import ThreadComposer from "./components/ThreadComposer.vue";
 import QuestionItem from "./components/Forms/QuestionItem.vue";
 import QuestionHeading from "./components/Forms/QuestionHeading.vue";
 
-import.meta.glob(["../../img/**"]);
-
 // iOS で CSS の hover を有効にするハック
 document.body.addEventListener("touchstart", () => {}, { passive: true });
 
