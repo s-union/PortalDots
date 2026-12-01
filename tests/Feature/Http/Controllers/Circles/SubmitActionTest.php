@@ -226,4 +226,47 @@ class SubmitActionTest extends BaseTestCase
 
         $responce->assertStatus(403);
     }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function 団体名を変更できない企画で人数が足りない場合は企画のページへ戻る()
+    {
+        // 2つ目以降の企画（メンバー画面は表示できない）で、規定の人数に達していない
+        $this->participationType->update(['users_count_min' => 2]);
+        $this->circle->can_change_group_name = false;
+        $this->circle->save();
+
+        // 受付期間内
+        Carbon::setTestNowAndTimezone(new CarbonImmutable('2020-02-16 02:25:15'));
+        CarbonImmutable::setTestNowAndTimezone(new CarbonImmutable('2020-02-16 02:25:15'));
+
+        $this->actingAs($this->user)
+            ->get(route('circles.confirm', ['circle' => $this->circle]))
+            ->assertRedirect(route('circles.show', ['circle' => $this->circle]))
+            ->assertSessionHas('topAlert.title')
+            ->assertSessionMissing('topAlert.body');
+
+        $response = $this
+            ->actingAs($this->user)
+            ->post(route('circles.submit', ['circle' => $this->circle]), [
+                'last_updated_timestamp' => (string) $this->circle->fresh()->updated_at->timestamp,
+            ]);
+
+        $this->assertNull($this->circle->fresh()->submitted_at);
+        $response->assertRedirect(route('circles.show', ['circle' => $this->circle]));
+        $response->assertSessionHas('topAlert.title');
+        $response->assertSessionHas('topAlert.keepVisible', true);
+        $response->assertSessionMissing('topAlert.body');
+
+        // 戻った先の企画のページは表示できる
+        $this->actingAs($this->user)
+            ->get(route('circles.show', ['circle' => $this->circle]))
+            ->assertOk();
+
+        // ステータス表示は、メンバー画面（403）への招待ではなく、既存の「内容を確認できます」を表示する
+        $statusHtml = view('includes.circle_list_view_item_with_status', ['circle' => $this->circle->fresh()])
+            ->render();
+        $this->assertStringContainsString('の参加登録の内容を確認できます', $statusHtml);
+        $this->assertStringContainsString(route('circles.show', ['circle' => $this->circle]), $statusHtml);
+        $this->assertStringNotContainsString(route('circles.users.index', ['circle' => $this->circle]), $statusHtml);
+    }
 }

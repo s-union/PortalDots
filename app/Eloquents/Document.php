@@ -79,15 +79,17 @@ class Document extends Model
     /**
      * 閲覧者向けの資料ダウンロードのキャッシュを消す
      *
-     * 保存はトランザクションの中で行われるため、コミット前に別のリクエストが
-     * 変更前の内容を読んでキャッシュし直すことがある。そのため、コミット後にも消す
+     * 保存はトランザクションの中で行われるため、コミット前に別のリクエストが変更前の内容を読み、
+     * コミット後に消した後でキャッシュし直すことがある。そのため、コミット後に世代を新しくして、
+     * それより前の世代で作られたキャッシュを使わないようにする（ShowAction を参照）
      */
     private static function forgetPublicCache(int $documentId): void
     {
         $key = self::publicCacheKey($documentId);
         Cache::forget($key);
         // トランザクション外ではすぐに実行される
-        DB::afterCommit(function () use ($key) {
+        DB::afterCommit(function () use ($documentId, $key) {
+            Cache::forever(self::publicCacheGenerationKey($documentId), bin2hex(random_bytes(8)));
             Cache::forget($key);
         });
     }
@@ -98,6 +100,24 @@ class Document extends Model
     public static function publicCacheKey(int $documentId): string
     {
         return 'document.public.' . $documentId;
+    }
+
+    /**
+     * 閲覧者向けの資料ダウンロードのキャッシュの世代を保存するキー
+     */
+    public static function publicCacheGenerationKey(int $documentId): string
+    {
+        return 'document.public.generation.' . $documentId;
+    }
+
+    /**
+     * 閲覧者向けの資料ダウンロードのキャッシュの現在の世代。一度も保存・削除していなければ null
+     */
+    public static function publicCacheGeneration(int $documentId): ?string
+    {
+        $generation = Cache::get(self::publicCacheGenerationKey($documentId));
+
+        return is_string($generation) ? $generation : null;
     }
 
     public function pages()

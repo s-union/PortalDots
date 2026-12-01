@@ -196,6 +196,42 @@ class ShowActionTest extends TestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Test]
+    public function 保存と同時に読んだリクエストが古い内容をキャッシュしても使われない()
+    {
+        // 保存のコミット前に、閲覧リクエストが世代と変更前の内容を読んだ状態
+        $generation = Document::publicCacheGeneration($this->document->id);
+
+        // スタッフが非公開にしてコミットした（世代が新しくなる）
+        $this->document->is_public = false;
+        $this->document->save();
+        $this->assertNotSame($generation, Document::publicCacheGeneration($this->document->id));
+
+        // その後で、閲覧リクエストが変更前の内容をキャッシュした
+        Cache::put(Document::publicCacheKey($this->document->id), [
+            'path' => $this->document->path,
+            'audience' => 'everyone',
+            'generation' => $generation,
+        ], 600);
+
+        $this->get(route('documents.show', ['document' => $this->document]))
+            ->assertStatus(404);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function 世代を持たない古い形式のキャッシュは使わない()
+    {
+        $this->document->is_public = false;
+        $this->document->save();
+        Cache::put(Document::publicCacheKey($this->document->id), [
+            'path' => $this->document->path,
+            'audience' => 'everyone',
+        ], 600);
+
+        $this->get(route('documents.show', ['document' => $this->document]))
+            ->assertStatus(404);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
     public function 公開先を選んだ資料はキャッシュされない()
     {
         $this->document->audience = 'selected';

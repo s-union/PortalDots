@@ -28,8 +28,9 @@ class ConfirmAction extends Controller
         }
 
         if (!$circle->canSubmit()) {
+            // 2つ目以降の企画はメンバー画面を表示できない（403 になる）ため、企画のページへ戻す
             return redirect()
-                ->route('circles.users.index', ['circle' => $circle])
+                ->route($circle->can_change_group_name ? 'circles.users.index' : 'circles.show', ['circle' => $circle])
                 ->with('topAlert.type', 'danger')
                 ->with('topAlert.title', '参加登録に必要な人数が揃っていないか最大人数を超過しているため、参加登録の提出はまだできません。');
         }

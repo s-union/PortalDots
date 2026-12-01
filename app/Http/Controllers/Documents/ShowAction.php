@@ -40,15 +40,18 @@ class ShowAction extends Controller
         }
 
         // 説明会などで多くの人が同時に開く資料のために、全員・ログインユーザー全員に公開している資料は
-        // パスと公開範囲をキャッシュし、DB を引かずに返す。キャッシュは資料の保存・削除時に消える
+        // パスと公開範囲をキャッシュし、DB を引かずに返す。キャッシュは資料の保存・削除時に消える。
+        // 世代は DB を引く前に読む。保存と同時に読んだリクエストが古い内容をキャッシュしても、
+        // 保存後の世代と一致しないため使われない
+        $generation = Document::publicCacheGeneration($documentId);
         $cached = Cache::get(Document::publicCacheKey($documentId));
-        if (!empty($cached)) {
+        if (is_array($cached) && array_key_exists('generation', $cached) && $cached['generation'] === $generation) {
             if ($cached['audience'] === AudiencePolicy::SIGNED_IN && !Auth::check()) {
                 abort(404);
             }
             $path = $cached['path'];
         } else {
-            $path = $this->findVisiblePath($documentId);
+            $path = $this->findVisiblePath($documentId, $generation);
         }
 
         if (empty($path) || !Storage::exists($path)) {
@@ -67,7 +70,7 @@ class ShowAction extends Controller
     /**
      * 閲覧できる資料のパスを DB から取得する。キャッシュしてよい資料はキャッシュする
      */
-    private function findVisiblePath(int $documentId): ?string
+    private function findVisiblePath(int $documentId, ?string $generation): ?string
     {
         $document = Document::query()
             ->whereKey($documentId)
@@ -83,6 +86,7 @@ class ShowAction extends Controller
             Cache::put(Document::publicCacheKey($document->id), [
                 'path' => $document->path,
                 'audience' => $document->audience,
+                'generation' => $generation,
             ], self::CACHE_TTL_SECONDS);
         }
 

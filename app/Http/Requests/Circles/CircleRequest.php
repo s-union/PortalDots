@@ -12,6 +12,18 @@ use App\Services\Forms\AnswerInputNormalizer;
 
 class CircleRequest extends FormRequest implements AnswerRequestInterface
 {
+    /**
+     * 更新時は、送信された参加種別ではなく企画の参加種別のフォームで回答を検証する。
+     * 別の参加種別を送ると、UpdateAction が保存するフォームの設問を検証せずに保存できてしまうため
+     */
+    protected function prepareForValidation()
+    {
+        $circle = $this->route('circle');
+        if ($circle instanceof Circle && !empty($circle->participation_type_id)) {
+            $this->merge(['participation_type' => $circle->participation_type_id]);
+        }
+    }
+
     public function validationData()
     {
         $all = $this->all();

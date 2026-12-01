@@ -9,6 +9,10 @@ use Carbon\CarbonImmutable;
 use App\Eloquents\User;
 use App\Eloquents\Circle;
 use App\Eloquents\Answer;
+use App\Eloquents\AnswerDetail;
+use App\Eloquents\Form;
+use App\Eloquents\ParticipationType;
+use App\Eloquents\Question;
 
 class UpdateActionTest extends BaseTestCase
 {
@@ -189,5 +193,42 @@ class UpdateActionTest extends BaseTestCase
         ]);
 
         $response->assertRedirect(route('circles.confirm', ['circle' => $this->circle]));
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function 別の参加種別を送っても企画の参加登録フォームで検証する()
+    {
+        $required = factory(Question::class)->create([
+            'form_id' => $this->participationForm->id,
+            'type' => 'radio',
+            'is_required' => true,
+            'options' => "A\nB",
+            'number_min' => null,
+            'number_max' => null,
+        ]);
+        // 設問のない別の参加種別
+        $otherType = ParticipationType::factory()->create([
+            'form_id' => factory(Form::class)->create()->id,
+        ]);
+
+        $response = $this
+            ->actingAs($this->user)
+            ->patch(route('circles.update', ['circle' => $this->circle]), [
+                'participation_type' => $otherType->id,
+                'name' => '新しい名前の企画',
+                'name_yomi' => 'あたらしいなまえのきかく',
+                'group_name' => $this->circle->group_name,
+                'group_name_yomi' => $this->circle->group_name_yomi,
+                'answers' => [$required->id => '選択肢にない値'],
+            ]);
+
+        // 送信された参加種別は使わず、企画の参加登録フォームの設問で検証する
+        $response->assertSessionHasErrors(['answers.' . $required->id]);
+        $response->assertSessionDoesntHaveErrors(['participation_type']);
+        $this->assertSame(
+            0,
+            AnswerDetail::where('answer_id', $this->answer->id)->where('question_id', $required->id)->count()
+        );
+        $this->assertNotSame('新しい名前の企画', $this->circle->fresh()->name);
     }
 }

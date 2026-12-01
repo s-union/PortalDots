@@ -31,7 +31,8 @@
                 @summary($circle->participationType->form->confirmation_message ?? '')
             </template>
         </list-view-item>
-    @elseif (!$circle->hasSubmitted() && !$circle->canSubmit() && Auth::user()->isLeaderInCircle($circle))
+    {{-- 2つ目以降の企画はメンバー画面を表示できない（403 になる）ため、招待の代わりに下の「内容を確認できます」を表示する --}}
+    @elseif (!$circle->hasSubmitted() && !$circle->canSubmit() && Auth::user()->isLeaderInCircle($circle) && $circle->can_change_group_name)
         <list-view-item href="{{ route('circles.users.index', ['circle' => $circle]) }}">
             <template v-slot:title>
                 <span class="text-primary">
@@ -76,7 +77,7 @@
                 @endisset
             </template>
         </list-view-item>
-    @elseif (!Auth::user()->isLeaderInCircle($circle))
+    @elseif (!Auth::user()->isLeaderInCircle($circle) || !$circle->can_change_group_name)
         <list-view-item href="{{ route('circles.show', ['circle' => $circle]) }}">
             <template v-slot:title>
                 <span class="text-primary">

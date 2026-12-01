@@ -173,7 +173,8 @@ class AnswersService
                     $form,
                     $answer,
                     $answer_details,
-                    $form->requires_review
+                    $form->requires_review,
+                    isNewAnswer: true
                 );
 
                 if ($form->requires_review) {

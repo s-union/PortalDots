@@ -3,6 +3,7 @@
 namespace Tests\Feature\Services\Forms;
 
 use App\Eloquents\Answer;
+use App\Eloquents\AnswerDetail;
 use App\Eloquents\Circle;
 use App\Eloquents\Form;
 use App\Eloquents\Question;
@@ -12,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -157,5 +159,48 @@ class AnswerDetailsServiceTest extends TestCase
         // 新しいファイルはもちろん、過去のリビジョンから参照される旧ファイルも削除されない
         Storage::disk('local')->assertExists($new_file);
         Storage::disk('local')->assertExists($old_file);
+    }
+
+    /**
+     * 行が無くても DELETE はインデックスの隙間にロックをかけ、同時に新しい回答を保存した
+     * 他のトランザクションとデッドロックする。作成したばかりの回答では削除しないことを確認する
+     */
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function updateAnswerDetails_作成したばかりの回答では明細を削除しない()
+    {
+        $form = factory(Form::class)->create();
+        $text = factory(Question::class)->create(['form_id' => $form->id, 'type' => 'text']);
+        $checkbox = factory(Question::class)->create([
+            'form_id' => $form->id,
+            'type' => 'checkbox',
+            'options' => "A\nB",
+        ]);
+        $answer = factory(Answer::class)->create(['form_id' => $form->id, 'circle_id' => $this->circle->id]);
+        Auth::login($this->user);
+
+        $deletes = 0;
+        DB::listen(function ($query) use (&$deletes) {
+            if (str_starts_with(strtolower($query->sql), 'delete from `answer_details`')) {
+                $deletes++;
+            }
+        });
+
+        $this->answerDetailsService->updateAnswerDetails($form, $answer, [
+            $text->id => '1回目',
+            $checkbox->id => ['A', 'B'],
+        ], isNewAnswer: true);
+        $this->assertSame(0, $deletes);
+
+        // 既存の回答は、これまでどおり明細を入れ替える（チェックボックスの複数行も残さない）
+        $this->answerDetailsService->updateAnswerDetails($form, $answer, [
+            $text->id => '2回目',
+            $checkbox->id => ['B'],
+        ]);
+        $this->assertSame(1, $deletes);
+
+        $this->assertSame(
+            ['2回目', 'B'],
+            AnswerDetail::where('answer_id', $answer->id)->orderBy('question_id')->pluck('answer')->all()
+        );
     }
 }

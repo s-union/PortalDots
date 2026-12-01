@@ -171,17 +171,23 @@ class AnswerDetailsService
      * @param array $answer_details
      * @param bool $keepAllFileVersions requires_review なフォームの回答では、
      *  過去のリビジョンから参照され続けるファイルを削除しないようにするため true にする
+     * @param bool $isNewAnswer 同じトランザクションで作成したばかりの回答の場合は true にする
      */
     public function updateAnswerDetails(
         Form $form,
         Answer $answer,
         array $answer_details,
-        bool $keepAllFileVersions = false
+        bool $keepAllFileVersions = false,
+        bool $isNewAnswer = false
     ) {
         $answer_details_on_db = $this->getAnswerDetailsByAnswer($answer);
         $stored_details_on_db = AnswerDetail::where('answer_id', $answer->id)->get()->keyBy('question_id');
 
-        AnswerDetail::where('answer_id', $answer->id)->delete();
+        // 作成したばかりの回答には明細が無いため、削除しない。行が無くても DELETE はインデックスの隙間を
+        // ロックするため、同時に新しい回答を保存した他のトランザクションの INSERT とデッドロックする
+        if (!$isNewAnswer) {
+            AnswerDetail::where('answer_id', $answer->id)->delete();
+        }
         $form->loadMissing('questions');
 
         $data = [];
