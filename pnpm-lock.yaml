@@ -796,6 +796,7 @@ packages:
 
   '@hono-email/preview@0.8.1':
     resolution: {integrity: sha512-dnKhccsqjYO4UTV+ORDgkp8Ikqwovy2oYVwA9YWFqyJrITjVWtyvWe6X7V2dsBlEoH9DCZsQdOqGQgQhautEfQ==}
+    deprecated: Renamed to @hono-email/cli. Please install @hono-email/cli instead.
     hasBin: true
     peerDependencies:
       '@hono-email/tailwind-plugin': '>=0.4.0 <1.0.0'
